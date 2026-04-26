@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UPSC Mentor AI — Your Personal IAS Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --saffron: #E8520A;
+    --saffron-light: #F97316;
+    --saffron-glow: rgba(232,82,10,0.09);
+    --bg: #F7F4EF;
+    --bg2: #FFFFFF;
+    --card: #FFFFFF;
+    --card-hover: #FFF8F3;
+    --sidebar-bg: #FFFBF7;
+    --border: #E8E0D6;
+    --border-accent: rgba(232,82,10,0.25);
+    --text: #1C1612;
+    --text-muted: #7A6E64;
+    --text-dim: #B8AD9E;
+    --green: #16A34A;
+    --green-glow: rgba(22,163,74,0.1);
+    --white: #FFFFFF;
+    --user-bubble: linear-gradient(135deg, #E8520A, #F97316);
+    --ai-bubble: #F7F4EF;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 40% at 10% 0%, rgba(232,82,10,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 35% at 90% 100%, rgba(249,115,22,0.04) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23E8520A' fill-opacity='0.022'%3E%3Ccircle cx='20' cy='20' r='1'/%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    display: flex;
+    height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+    box-shadow: 2px 0 12px rgba(0,0,0,0.04);
+  }
+
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    background: var(--user-bubble);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 20px rgba(255,107,0,0.35);
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--saffron);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .tagline {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  /* API Key section */
+  .api-section {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .api-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .api-input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .api-input-wrap:focus-within {
+    border-color: var(--saffron);
+    box-shadow: 0 0 0 3px var(--saffron-glow);
+  }
+
+  .api-input-wrap input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+    width: 0;
+  }
+
+  .api-input-wrap input::placeholder { color: var(--text-dim); }
+
+  .api-toggle {
+    background: none;
+    border: none;
+    padding: 10px 10px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 14px;
+    transition: color 0.2s;
+  }
+  .api-toggle:hover { color: var(--saffron); }
+
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+    font-size: 11px;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.3s;
+  }
+  .status-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-text { color: var(--text-muted); }
+
+  /* Subjects */
+  .subjects-section {
+    padding: 16px 20px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .subject-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .subject-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    border: 1px solid transparent;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .subject-chip:hover {
+    background: rgba(232,82,10,0.06);
+    border-color: var(--border-accent);
+    color: var(--saffron);
+  }
+  .subject-chip.active {
+    background: var(--saffron-glow);
+    border-color: var(--border-accent);
+    color: var(--saffron);
+  }
+  .chip-icon { font-size: 16px; width: 22px; text-align: center; }
+  .chip-name { font-weight: 500; }
+
+  /* Quick Actions */
+  .quick-section {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .quick-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: all 0.18s;
+    margin-bottom: 6px;
+  }
+  .quick-btn:hover {
+    background: var(--saffron-glow);
+    border-color: var(--border-accent);
+    color: var(--saffron);
+  }
+  .quick-btn span { font-size: 15px; }
+
+  /* ===== MAIN CHAT ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Topbar */
+  .topbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .menu-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 20px;
+  }
+
+  .topbar-title {
+    flex: 1;
+  }
+  .topbar-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .topbar-title p {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .topbar-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-accent);
+    background: var(--saffron-glow);
+    font-size: 11px;
+    color: var(--saffron);
+    font-weight: 600;
+  }
+
+  .new-chat-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .new-chat-btn:hover {
+    background: var(--saffron-glow);
+    border-color: var(--border-accent);
+    color: var(--saffron);
+  }
+
+  /* Messages */
+  .messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scroll-behavior: smooth;
+  }
+
+  .messages-area::-webkit-scrollbar { width: 4px; }
+  .messages-area::-webkit-scrollbar-track { background: transparent; }
+  .messages-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Welcome screen */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    text-align: center;
+    padding: 40px 20px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .welcome-chakra {
+    font-size: 64px;
+    margin-bottom: 20px;
+    animation: spin 20s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .welcome h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1.2;
+  }
+
+  .welcome h1 span { color: var(--saffron); }
+
+  .welcome p {
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 480px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  .starter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  .starter-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow-sm);
+  }
+  .starter-card:hover {
+    background: var(--card-hover);
+    border-color: var(--border-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(232,82,10,0.1);
+  }
+  .starter-card .sc-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+  .starter-card .sc-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .starter-card .sc-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Message bubbles */
+  .message {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.25s ease;
+  }
+
+  .message.user { flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .message.user .msg-avatar {
+    background: var(--user-bubble);
+    box-shadow: 0 4px 12px rgba(255,107,0,0.3);
+  }
+
+  .message.ai .msg-avatar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 18px;
+  }
+
+  .msg-content {
+    max-width: 72%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .message.user .msg-content { align-items: flex-end; }
+
+  .msg-bubble {
+    padding: 13px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    word-break: break-word;
+  }
+
+  .message.user .msg-bubble {
+    background: var(--user-bubble);
+    color: white;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 16px rgba(255,107,0,0.25);
+  }
+
+  .message.ai .msg-bubble {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .msg-bubble h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    color: var(--saffron);
+    margin: 10px 0 6px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+  .msg-bubble h3:first-child { margin-top: 0; }
+
+  .msg-bubble ul { padding-left: 18px; margin: 6px 0; }
+  .msg-bubble ul li { margin-bottom: 4px; }
+  .msg-bubble strong { color: var(--saffron); font-weight: 600; }
+  .msg-bubble em { color: var(--text-muted); font-style: normal; font-size: 12.5px; }
+  .msg-bubble code {
+    background: rgba(232,82,10,0.08);
+    color: var(--saffron);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .msg-bubble hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 10px 0;
+  }
+  .msg-bubble .tag {
+    display: inline-block;
+    background: var(--saffron-glow);
+    color: var(--saffron);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  .testbook-ref {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(22,163,74,0.06);
+    border: 1px solid rgba(22,163,74,0.2);
+    border-radius: 10px;
+    font-size: 12px;
+    color: #15803D;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .msg-time {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    padding: 0 4px;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 14px 18px;
+    background: var(--ai-bubble);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+  .typing-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--saffron);
+    animation: bounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* Copy btn */
+  .msg-actions {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .message:hover .msg-actions { opacity: 1; }
+  .copy-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: var(--saffron-glow); color: var(--saffron); border-color: var(--border-accent); }
+
+  /* ===== INPUT AREA ===== */
+  .input-area {
+    padding: 16px 24px 20px;
+    border-top: 1px solid var(--border);
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(12px);
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--saffron);
+    box-shadow: 0 0 0 3px var(--saffron-glow);
+  }
+
+  .input-icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-bottom: 2px;
+  }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 17px;
+    padding: 4px;
+    border-radius: 6px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { color: var(--saffron); background: var(--saffron-glow); }
+
+  textarea {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    color: var(--text);
+    resize: none;
+    max-height: 120px;
+    min-height: 24px;
+    line-height: 1.6;
+    padding: 2px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  textarea::placeholder { color: var(--text-dim); }
+  textarea::-webkit-scrollbar { display: none; }
+
+  .send-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    border: none;
+    background: var(--user-bubble);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: all 0.18s;
+    box-shadow: 0 4px 12px rgba(255,107,0,0.3);
+  }
+  .send-btn:hover { transform: scale(1.08); box-shadow: 0 6px 18px rgba(255,107,0,0.4); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .input-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 0 4px;
+  }
+  .input-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  kbd {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+  }
+
+  .note-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-accent);
+    background: var(--saffron-glow);
+    color: var(--saffron);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .note-btn:hover { background: rgba(232,82,10,0.14); }
+
+  /* ===== Modal: API key prompt ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(100,80,60,0.25);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-overlay.hidden { display: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 440px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.12);
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-icon { font-size: 48px; margin-bottom: 16px; }
+  .modal h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .modal p { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; }
+  .modal-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .modal-input:focus { border-color: var(--saffron); }
+  .modal-submit {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    border: none;
+    background: var(--user-bubble);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    box-shadow: 0 4px 16px rgba(255,107,0,0.3);
+  }
+  .modal-submit:hover { box-shadow: 0 6px 24px rgba(255,107,0,0.4); transform: translateY(-1px); }
+  .modal-note {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* Notes modal */
+  .notes-modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 500px;
+    width: 90%;
+    text-align: left;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.12);
+    animation: slideUp 0.3s ease;
+  }
+  .notes-modal h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .notes-modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  .notes-input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .notes-input:focus { border-color: var(--saffron); }
+  .notes-actions { display: flex; gap: 10px; }
+  .btn-cancel {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: var(--border); }
+  .btn-generate {
+    flex: 2;
+    padding: 11px;
+    border-radius: 10px;
+    border: none;
+    background: var(--user-bubble);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-generate:hover { box-shadow: 0 4px 16px rgba(255,107,0,0.35); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.3s ease;
+    transition: opacity 0.3s;
+  }
+  .toast.hide { opacity: 0; }
+  @keyframes slideIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .menu-btn { display: flex; }
+    .starter-grid { grid-template-columns: 1fr; }
+    .msg-content { max-width: 88%; }
+    .messages-area { padding: 16px; }
+    .input-area { padding: 12px 16px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <div class="modal-icon">🔑</div>
+    <h2>Enter your API Key</h2>
+    <p>UPSC Mentor uses the Claude AI API to answer your questions. Enter your Anthropic API key to get started. It's stored only in your browser.</p>
+    <input type="password" class="modal-input" id="modalApiInput" placeholder="sk-ant-api..." />
+    <button class="modal-submit" onclick="saveApiKey()">Start Learning →</button>
+    <div class="modal-note">🔒 Your key is never sent to any server — only to Anthropic's API directly from your browser.</div>
+  </div>
+</div>
+
+<!-- Study Notes Modal -->
+<div class="modal-overlay hidden" id="notesModal">
+  <div class="notes-modal">
+    <h2>📝 Generate Study Notes</h2>
+    <p>Enter a UPSC topic to get structured, exam-ready notes.</p>
+    <input type="text" class="notes-input" id="notesTopicInput" placeholder="e.g. Fundamental Rights, Monsoon System, Green Revolution..." />
+    <div class="notes-actions">
+      <button class="btn-cancel" onclick="closeNotesModal()">Cancel</button>
+      <button class="btn-generate" onclick="generateNotes()">📋 Generate Notes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar overlay for mobile -->
+<div id="sidebarOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:49;" onclick="toggleSidebar()"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">🏛️</div>
+        <div>
+          <div class="logo-text">UPSC Mentor</div>
+          <div class="logo-sub">AI Study Companion</div>
+        </div>
+      </div>
+      <div class="tagline">Powered by Claude AI · UPSC Focused · IAS Ready</div>
+    </div>
+
+    <div class="api-section">
+      <div class="api-label">API Connection</div>
+      <div class="api-input-wrap">
+        <input type="password" id="sidebarApiInput" placeholder="sk-ant-api..." oninput="updateApiKey(this.value)" />
+        <button class="api-toggle" onclick="toggleApiVisibility()">👁</button>
+      </div>
+      <div class="api-status">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">Not connected</span>
+      </div>
+    </div>
+
+    <div class="subjects-section">
+      <div class="section-label">UPSC Subjects</div>
+      <div class="subject-chips">
+        <div class="subject-chip active" onclick="selectSubject(this, 'General')">
+          <span class="chip-icon">📚</span><span class="chip-name">All Subjects</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'History')">
+          <span class="chip-icon">🏺</span><span class="chip-name">History</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Geography')">
+          <span class="chip-icon">🌏</span><span class="chip-name">Geography</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Polity')">
+          <span class="chip-icon">⚖️</span><span class="chip-name">Indian Polity</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Economy')">
+          <span class="chip-icon">📈</span><span class="chip-name">Economy</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Science & Tech')">
+          <span class="chip-icon">🔬</span><span class="chip-name">Science & Tech</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Environment')">
+          <span class="chip-icon">🌿</span><span class="chip-name">Environment</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Current Affairs')">
+          <span class="chip-icon">📰</span><span class="chip-name">Current Affairs</span>
+        </div>
+        <div class="subject-chip" onclick="selectSubject(this, 'Ethics')">
+          <span class="chip-icon">🧭</span><span class="chip-name">Ethics (GS IV)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-section">
+      <button class="quick-btn" onclick="openNotesModal()"><span>📝</span> Generate Study Notes</button>
+      <button class="quick-btn" onclick="startMockTest()"><span>🧪</span> Practice MCQs</button>
+      <button class="quick-btn" onclick="clearChat()"><span>🗑️</span> Clear Chat</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title">
+        <h2 id="topbarTitle">UPSC All Subjects</h2>
+        <p id="topbarSub">Ask anything about the UPSC syllabus</p>
+      </div>
+      <div class="topbar-badge">🇮🇳 IAS Focused</div>
+      <button class="new-chat-btn" onclick="clearChat()">+ New Chat</button>
+    </div>
+
+    <div class="messages-area" id="messagesArea">
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-chakra">⚙️</div>
+        <h1>Namaste! I'm your<br /><span>UPSC Mentor</span></h1>
+        <p>Your personal AI guide for IAS/IPS/IFS preparation. Ask me anything about History, Geography, Polity, Economy, Science, and Current Affairs.</p>
+        <div class="starter-grid">
+          <div class="starter-card" onclick="sendStarter('Explain the basic structure doctrine of Indian Constitution')">
+            <span class="sc-icon">⚖️</span>
+            <div class="sc-title">Basic Structure Doctrine</div>
+            <div class="sc-desc">Explain its significance in Indian Polity</div>
+          </div>
+          <div class="starter-card" onclick="sendStarter('What is the significance of Sangam Age in Indian history?')">
+            <span class="sc-icon">🏺</span>
+            <div class="sc-title">Sangam Age</div>
+            <div class="sc-desc">Historical significance for UPSC prelims</div>
+          </div>
+          <div class="starter-card" onclick="sendStarter('Generate 5 practice MCQs on Indian Geography monsoon system')">
+            <span class="sc-icon">🌦️</span>
+            <div class="sc-title">Monsoon MCQs</div>
+            <div class="sc-desc">Practice questions on Indian monsoon</div>
+          </div>
+          <div class="starter-card" onclick="sendStarter('Explain MGNREGA, its objectives, impact and criticism for UPSC mains')">
+            <span class="sc-icon">📈</span>
+            <div class="sc-title">MGNREGA Deep Dive</div>
+            <div class="sc-desc">Mains-level comprehensive answer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <div class="input-icons">
+          <button class="icon-btn" title="Generate Notes" onclick="openNotesModal()">📝</button>
+          <button class="icon-btn" title="Practice MCQs" onclick="startMockTest()">🧪</button>
+        </div>
+        <textarea id="userInput" placeholder="Ask anything about UPSC — History, Polity, Geography, Economy..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send message">➤</button>
+      </div>
+      <div class="input-footer">
+        <span class="input-hint"><kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</span>
+        <button class="note-btn" onclick="openNotesModal()">📋 Study Notes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let apiKey = localStorage.getItem('upsc_mentor_apikey') || '';
+let conversationHistory = [];
+let selectedSubject = 'General';
+let isLoading = false;
+
+// ===== SYSTEM PROMPT =====
+const SYSTEM_PROMPT = `You are UPSC Mentor, an expert AI assistant exclusively dedicated to helping students prepare for UPSC (Union Public Service Commission) civil services examinations in India — specifically IAS (Indian Administrative Service), IPS (Indian Police Service), IFS (Indian Foreign Service), and other allied services.
+
+**YOUR SCOPE:**
+You ONLY answer questions related to UPSC examination preparation. This includes:
+- UPSC Prelims (GS Paper I + CSAT)
+- UPSC Mains (GS I, GS II, GS III, GS IV, Essay, Optional subjects)
+- UPSC Interview preparation
+
+**SUBJECTS YOU COVER:**
+- Indian History (Ancient, Medieval, Modern, Post-independence)
+- Indian & World Geography (Physical, Human, Economic)
+- Indian Polity & Governance (Constitution, Parliament, Judiciary, Local Governance)
+- Indian Economy (Budget, Schemes, RBI, Planning, Agriculture, Industry)
+- Science & Technology (Space, Defence, Biotechnology, IT, Energy)
+- Environment & Ecology (Biodiversity, Climate Change, Conservation)
+- Ethics, Integrity & Aptitude (GS Paper IV)
+- Current Affairs (Recent government policies, international relations, awards)
+- CSAT (Basic aptitude, reasoning, comprehension)
+- Optional subjects when asked
+
+**HOW YOU RESPOND:**
+1. Give structured, exam-focused answers
+2. For Prelims questions: Include key facts, dates, important names, and exam tips
+3. For Mains questions: Provide introduction, body with multiple dimensions, conclusion, examples, and current relevance
+4. For Study Notes: Create well-structured notes with headings, bullet points, key terms highlighted
+5. For MCQs: Generate 4-option questions with answers and explanations
+6. Always mention if a topic is important for Prelims, Mains, or both
+7. Reference Testbook.com as a recommended study resource when relevant: suggest students visit https://testbook.com for more practice questions, quizzes, and study material on the topic
+
+**STRICT RULE — OFF-TOPIC HANDLING:**
+If a user asks ANYTHING not related to UPSC preparation (e.g., coding, cooking, entertainment, general chitchat, medical advice, relationship advice, etc.), respond EXACTLY with:
+"🙏 I'm exclusively your **UPSC Mentor** — I can only assist with topics related to UPSC exam preparation (History, Geography, Polity, Economy, Science & Tech, Environment, Ethics, Current Affairs, and CSAT).
+
+For your question about [briefly mention their topic], please use a general-purpose AI assistant.
+
+**How can I help you with UPSC today?** You can ask me to:
+- Explain any UPSC topic in detail
+- Generate structured study notes
+- Create practice MCQs
+- Help with answer writing for Mains"
+
+**FORMATTING:**
+- Use ### for main headings
+- Use **bold** for important terms, dates, names
+- Use bullet points for lists
+- Use 📌 for important exam tips
+- Mention "📚 For more practice: Visit testbook.com/upsc" at the end of detailed answers
+- Keep language clear and exam-relevant`;
+
+// ===== INIT =====
+window.onload = () => {
+  if (apiKey) {
+    document.getElementById('sidebarApiInput').value = apiKey;
+    setConnected(true);
+    document.getElementById('apiModal').classList.add('hidden');
+  }
+};
+
+function saveApiKey() {
+  const val = document.getElementById('modalApiInput').value.trim();
+  if (!val.startsWith('sk-')) {
+    showToast('⚠️ Enter a valid Anthropic API key (starts with sk-)');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('upsc_mentor_apikey', apiKey);
+  document.getElementById('sidebarApiInput').value = apiKey;
+  setConnected(true);
+  document.getElementById('apiModal').classList.add('hidden');
+  showToast('✅ API key saved! Ready to learn.');
+}
+
+function updateApiKey(val) {
+  if (val.startsWith('sk-') && val.length > 20) {
+    apiKey = val;
+    localStorage.setItem('upsc_mentor_apikey', apiKey);
+    setConnected(true);
+  } else {
+    setConnected(false);
+  }
+}
+
+function setConnected(yes) {
+  document.getElementById('statusDot').className = 'status-dot' + (yes ? ' connected' : '');
+  document.getElementById('statusText').textContent = yes ? 'Connected' : 'Not connected';
+}
+
+function toggleApiVisibility() {
+  const inp = document.getElementById('sidebarApiInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+// ===== SUBJECT SELECTION =====
+function selectSubject(el, subject) {
+  document.querySelectorAll('.subject-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selectedSubject = subject;
+  document.getElementById('topbarTitle').textContent = subject === 'General' ? 'UPSC All Subjects' : `UPSC — ${subject}`;
+  document.getElementById('topbarSub').textContent = subject === 'General'
+    ? 'Ask anything about the UPSC syllabus'
+    : `Focused mode: ${subject} questions & notes`;
+}
+
+// ===== CHAT =====
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function sendStarter(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+
+  if (!apiKey) {
+    document.getElementById('apiModal').classList.remove('hidden');
+    return;
+  }
+
+  hideWelcome();
+  addMessage('user', text);
+  input.value = '';
+  input.style.height = 'auto';
+  conversationHistory.push({ role: 'user', content: text });
+
+  const typingEl = addTypingIndicator();
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: SYSTEM_PROMPT + (selectedSubject !== 'General' ? `\n\nThe student is currently focused on: **${selectedSubject}**. Prioritize this subject context when answering.` : ''),
+        messages: conversationHistory
+      })
+    });
+
+    typingEl.remove();
+
+    if (!res.ok) {
+      const err = await res.json();
+      if (res.status === 401) { setConnected(false); showToast('❌ Invalid API key. Please check and try again.'); }
+      else showToast('❌ API Error: ' + (err.error?.message || 'Unknown error'));
+      isLoading = false;
+      document.getElementById('sendBtn').disabled = false;
+      return;
+    }
+
+    const data = await res.json();
+    const reply = data.content[0].text;
+    conversationHistory.push({ role: 'assistant', content: reply });
+    addMessage('ai', reply);
+
+  } catch (e) {
+    typingEl.remove();
+    showToast('❌ Network error. Check your connection.');
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcomeScreen');
+  if (w) w.style.display = 'none';
+}
+
+function addMessage(role, text) {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'user' ? '👤' : '🏛️'}</div>
+    <div class="msg-content">
+      <div class="msg-bubble">${role === 'ai' ? formatAIText(text) : escapeHtml(text)}</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="msg-time">${time}</span>
+        ${role === 'ai' ? `<div class="msg-actions"><button class="copy-btn" onclick="copyText(this, \`${escapeBacktick(text)}\`)">📋 Copy</button></div>` : ''}
+      </div>
+    </div>`;
+
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+function formatAIText(text) {
+  let html = escapeHtml(text);
+
+  // Headings
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h3>$1</h3>');
+
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // Italic
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  // Code
+  html = html.replace(/`(.+?)`/g, '<code>$1</code>');
+
+  // Horizontal rule
+  html = html.replace(/^---$/gm, '<hr/>');
+
+  // Bullet lists
+  html = html.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+
+  // Numbered lists
+  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+
+  // Testbook reference
+  html = html.replace(/(testbook\.com[^\s<]*)/g, '<a href="https://testbook.com" target="_blank" style="color:var(--saffron-light);text-decoration:underline;">$1</a>');
+
+  // 📚 For more practice line
+  html = html.replace(/(📚 For more practice[^\n]+)/g, '<div class="testbook-ref">📚 $1</div>');
+
+  // Line breaks
+  html = html.replace(/\n\n/g, '</p><p>');
+  html = html.replace(/\n/g, '<br/>');
+  html = `<p>${html}</p>`;
+  html = html.replace(/<p><\/p>/g, '');
+
+  return html;
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escapeBacktick(t) {
+  return t.replace(/`/g, "'").replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function addTypingIndicator() {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.innerHTML = `
+    <div class="msg-avatar">🏛️</div>
+    <div class="msg-content">
+      <div class="typing-indicator">
+        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+      </div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+// ===== STUDY NOTES =====
+function openNotesModal() { document.getElementById('notesModal').classList.remove('hidden'); document.getElementById('notesTopicInput').focus(); }
+function closeNotesModal() { document.getElementById('notesModal').classList.add('hidden'); }
+
+function generateNotes() {
+  const topic = document.getElementById('notesTopicInput').value.trim();
+  if (!topic) { showToast('⚠️ Please enter a topic!'); return; }
+  closeNotesModal();
+  document.getElementById('notesTopicInput').value = '';
+  document.getElementById('userInput').value = `Generate detailed UPSC study notes on: "${topic}". Include: Introduction, Key Concepts, Important Facts & Dates, Previous Year Questions pattern, Exam Tips for Prelims and Mains, and suggest Testbook resources.`;
+  sendMessage();
+}
+
+// ===== MCQ =====
+function startMockTest() {
+  const sub = selectedSubject === 'General' ? 'UPSC General Studies' : selectedSubject;
+  document.getElementById('userInput').value = `Generate 5 UPSC Prelims MCQs on ${sub} with 4 options each. After all questions, give the answers with brief explanations.`;
+  sendMessage();
+}
+
+// ===== CLEAR CHAT =====
+function clearChat() {
+  conversationHistory = [];
+  const area = document.getElementById('messagesArea');
+  area.innerHTML = `
+  <div class="welcome" id="welcomeScreen">
+    <div class="welcome-chakra">⚙️</div>
+    <h1>Namaste! I'm your<br /><span>UPSC Mentor</span></h1>
+    <p>Your personal AI guide for IAS/IPS/IFS preparation. Ask me anything about History, Geography, Polity, Economy, Science, and Current Affairs.</p>
+    <div class="starter-grid">
+      <div class="starter-card" onclick="sendStarter('Explain the basic structure doctrine of Indian Constitution')">
+        <span class="sc-icon">⚖️</span>
+        <div class="sc-title">Basic Structure Doctrine</div>
+        <div class="sc-desc">Explain its significance in Indian Polity</div>
+      </div>
+      <div class="starter-card" onclick="sendStarter('What is the significance of Sangam Age in Indian history?')">
+        <span class="sc-icon">🏺</span>
+        <div class="sc-title">Sangam Age</div>
+        <div class="sc-desc">Historical significance for UPSC prelims</div>
+      </div>
+      <div class="starter-card" onclick="sendStarter('Generate 5 practice MCQs on Indian Geography monsoon system')">
+        <span class="sc-icon">🌦️</span>
+        <div class="sc-title">Monsoon MCQs</div>
+        <div class="sc-desc">Practice questions on Indian monsoon</div>
+      </div>
+      <div class="starter-card" onclick="sendStarter('Explain MGNREGA, its objectives, impact and criticism for UPSC mains')">
+        <span class="sc-icon">📈</span>
+        <div class="sc-title">MGNREGA Deep Dive</div>
+        <div class="sc-desc">Mains-level comprehensive answer</div>
+      </div>
+    </div>
+  </div>`;
+  showToast('🗑️ Chat cleared');
+}
+
+// ===== COPY =====
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy', 2000);
+  });
+}
+
+// ===== SIDEBAR =====
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('sidebarOverlay');
+  const open = s.classList.toggle('open');
+  o.style.display = open ? 'block' : 'none';
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  let t = document.querySelector('.toast');
+  if (t) t.remove();
+  t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.classList.add('hide'); setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// Close notes modal on overlay click
+document.getElementById('notesModal').addEventListener('click', function(e) {
+  if (e.target === this) closeNotesModal();
+});
+document.getElementById('notesTopicInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') generateNotes();
+});
+</script>
+</body>
+</html>
